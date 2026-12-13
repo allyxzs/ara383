@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='640' height='180' viewBox='0 0 640 180'>
+<rect x='0' y='0' width='640' height='180' fill='#17171f'/>
+<polygon points='106.39,86.68 139.44,81.51 166.00,90.00 139.44,98.49 106.39,93.32' fill='#a4263c' stroke='#101016' stroke-width='3'/>
+<polygon points='105.85,95.32 137.06,107.37 155.82,128.00 128.57,122.07 102.53,101.07' fill='#1f4e79' stroke='#101016' stroke-width='3'/>
+<polygon points='101.07,102.53 122.07,128.57 128.00,155.82 107.37,137.06 95.32,105.85' fill='#c99700' stroke='#101016' stroke-width='3'/>
+<polygon points='93.32,106.39 98.49,139.44 90.00,166.00 81.51,139.44 86.68,106.39' fill='#1e7a5a' stroke='#101016' stroke-width='3'/>
+<polygon points='84.68,105.85 72.63,137.06 52.00,155.82 57.93,128.57 78.93,102.53' fill='#5b2a86' stroke='#101016' stroke-width='3'/>
+<polygon points='77.47,101.07 51.43,122.07 24.18,128.00 42.94,107.37 74.15,95.32' fill='#b85c1e' stroke='#101016' stroke-width='3'/>
+<polygon points='73.61,93.32 40.56,98.49 14.00,90.00 40.56,81.51 73.61,86.68' fill='#a4263c' stroke='#101016' stroke-width='3'/>
+<polygon points='74.15,84.68 42.94,72.63 24.18,52.00 51.43,57.93 77.47,78.93' fill='#1f4e79' stroke='#101016' stroke-width='3'/>
+<polygon points='78.93,77.47 57.93,51.43 52.00,24.18 72.63,42.94 84.68,74.15' fill='#c99700' stroke='#101016' stroke-width='3'/>
+<polygon points='86.68,73.61 81.51,40.56 90.00,14.00 98.49,40.56 93.32,73.61' fill='#1e7a5a' stroke='#101016' stroke-width='3'/>
+<polygon points='95.32,74.15 107.37,42.94 128.00,24.18 122.07,51.43 101.07,77.47' fill='#5b2a86' stroke='#101016' stroke-width='3'/>
+<polygon points='102.53,78.93 128.57,57.93 155.82,52.00 137.06,72.63 105.85,84.68' fill='#b85c1e' stroke='#101016' stroke-width='3'/>
+<circle cx='90' cy='90' r='22.80' fill='#c99700' stroke='#101016' stroke-width='4'/>
+<circle cx='90' cy='90' r='10.64' fill='#a4263c' stroke='#101016' stroke-width='3'/>
+<circle cx='90' cy='90' r='79.04' fill='none' stroke='#101016' stroke-width='5'/>
+<text x='196' y='82' font-family='Georgia,serif' font-size='40' fill='#f2ead8'>ARA 383</text>
+<text x='198' y='116' font-family='Georgia,serif' font-size='20' fill='#c99700'>Formas modulares em FriCAS</text>
+<text x='198' y='144' font-family='Georgia,serif' font-size='16' font-style='italic' fill='#8fc1e9'>A simetria, em vitral</text>
+</svg>

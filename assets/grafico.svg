@@ -1,0 +1,56 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='460' viewBox='0 0 820 460'>
+<rect x='0' y='0' width='820' height='460' fill='#17171f'/>
+<text x='36' y='44' font-family='Georgia,serif' font-size='26' fill='#f2ead8'>ARA 383 -- Formas modulares</text>
+<text x='36' y='70' font-family='Georgia,serif' font-size='15' fill='#c99700'>A simetria, em vitral: tau de Ramanujan e o invariante j</text>
+<polygon points='757.49,60.08 776.62,57.09 792.00,62.00 776.62,66.91 757.49,63.92' fill='#a4263c' stroke='#101016' stroke-width='3'/>
+<polygon points='757.18,65.08 775.24,72.06 786.11,84.00 770.33,80.57 755.25,68.41' fill='#1f4e79' stroke='#101016' stroke-width='3'/>
+<polygon points='754.41,69.25 766.57,84.33 770.00,100.11 758.06,89.24 751.08,71.18' fill='#c99700' stroke='#101016' stroke-width='3'/>
+<polygon points='749.92,71.49 752.91,90.62 748.00,106.00 743.09,90.62 746.08,71.49' fill='#1e7a5a' stroke='#101016' stroke-width='3'/>
+<polygon points='744.92,71.18 737.94,89.24 726.00,100.11 729.43,84.33 741.59,69.25' fill='#5b2a86' stroke='#101016' stroke-width='3'/>
+<polygon points='740.75,68.41 725.67,80.57 709.89,84.00 720.76,72.06 738.82,65.08' fill='#b85c1e' stroke='#101016' stroke-width='3'/>
+<polygon points='738.51,63.92 719.38,66.91 704.00,62.00 719.38,57.09 738.51,60.08' fill='#a4263c' stroke='#101016' stroke-width='3'/>
+<polygon points='738.82,58.92 720.76,51.94 709.89,40.00 725.67,43.43 740.75,55.59' fill='#1f4e79' stroke='#101016' stroke-width='3'/>
+<polygon points='741.59,54.75 729.43,39.67 726.00,23.89 737.94,34.76 744.92,52.82' fill='#c99700' stroke='#101016' stroke-width='3'/>
+<polygon points='746.08,52.51 743.09,33.38 748.00,18.00 752.91,33.38 749.92,52.51' fill='#1e7a5a' stroke='#101016' stroke-width='3'/>
+<polygon points='751.08,52.82 758.06,34.76 770.00,23.89 766.57,39.67 754.41,54.75' fill='#5b2a86' stroke='#101016' stroke-width='3'/>
+<polygon points='755.25,55.59 770.33,43.43 786.11,40.00 775.24,51.94 757.18,58.92' fill='#b85c1e' stroke='#101016' stroke-width='3'/>
+<circle cx='748.00' cy='62.00' r='13.20' fill='#c99700' stroke='#101016' stroke-width='4'/>
+<circle cx='748.00' cy='62.00' r='6.16' fill='#a4263c' stroke='#101016' stroke-width='3'/>
+<circle cx='748.00' cy='62.00' r='45.76' fill='none' stroke='#101016' stroke-width='5'/>
+<rect x='30' y='92' width='368' height='330' fill='#1e1e28' stroke='#101016' stroke-width='4'/>
+<text x='48' y='120' font-family='Georgia,serif' font-size='16' fill='#f2ead8'>tau(n), n = 1..12 (altura log10|tau|)</text>
+<line x1='44' y1='262' x2='384' y2='262' stroke='#f2ead8' stroke-width='2'/>
+<rect x='48.00' y='262.00' width='20' height='0.00' fill='#1e7a5a' stroke='#101016' stroke-width='2'/>
+<text x='51.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>1</text>
+<rect x='76.00' y='262.00' width='20' height='35.89' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='79.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>2</text>
+<rect x='104.00' y='199.56' width='20' height='62.44' fill='#1e7a5a' stroke='#101016' stroke-width='2'/>
+<text x='107.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>3</text>
+<rect x='132.00' y='262.00' width='20' height='82.37' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='135.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>4</text>
+<rect x='160.00' y='166.22' width='20' height='95.78' fill='#1e7a5a' stroke='#101016' stroke-width='2'/>
+<text x='163.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>5</text>
+<rect x='188.00' y='262.00' width='20' height='98.32' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='191.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>6</text>
+<rect x='216.00' y='262.00' width='20' height='109.82' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='219.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>7</text>
+<rect x='244.00' y='133.90' width='20' height='128.10' fill='#1e7a5a' stroke='#101016' stroke-width='2'/>
+<text x='247.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>8</text>
+<rect x='272.00' y='262.00' width='20' height='131.44' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='275.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>9</text>
+<rect x='300.00' y='262.00' width='20' height='131.67' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='303.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>10</text>
+<rect x='328.00' y='113.07' width='20' height='148.93' fill='#1e7a5a' stroke='#101016' stroke-width='2'/>
+<text x='331.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>11</text>
+<rect x='356.00' y='262.00' width='20' height='144.80' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='359.00' y='402' font-family='monospace' font-size='11' fill='#f2ead8'>12</text>
+<text x='48' y='418' font-family='Georgia,serif' font-size='12' fill='#c99700'>verde positivo, rubi negativo; tau(12) = -370.944</text>
+<rect x='422' y='92' width='368' height='330' fill='#1e1e28' stroke='#101016' stroke-width='4'/>
+<text x='440' y='120' font-family='Georgia,serif' font-size='16' fill='#f2ead8'>j(i y) em log10, y = 0,85..2,00</text>
+<polyline points='452.00,341.23 465.39,349.00 478.78,353.42 492.17,354.81 505.57,353.55 518.96,350.04 532.35,344.69 545.74,337.84 559.13,329.83 572.52,320.91 585.91,311.31 599.30,301.19 612.70,290.68 626.09,279.89 639.48,268.88 652.87,257.71 666.26,246.43 679.65,235.07 693.04,223.64 706.43,212.16 719.83,200.66 733.22,189.13 746.61,177.58 760.00,166.02 ' fill='none' stroke='#c99700' stroke-width='3'/>
+<circle cx='492.17' cy='354.81' r='6' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='458.17' y='340.81' font-family='monospace' font-size='12' fill='#f2ead8'>j(1i)=1.728</text>
+<circle cx='760.00' cy='166.02' r='6' fill='#a4263c' stroke='#101016' stroke-width='2'/>
+<text x='726.00' y='152.02' font-family='monospace' font-size='12' fill='#f2ead8'>j(2i)=287.496</text>
+<text x='440' y='418' font-family='Georgia,serif' font-size='12' fill='#c99700'>j(i) = 1728 e j(2i) = 287.496 = 66^3</text>
+</svg>
