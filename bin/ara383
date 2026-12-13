@@ -1,0 +1,91 @@
+#!/bin/sh
+# Lancador do ARA 383 -- Formas modulares em FriCAS.
+# Acha o FriCAS em $FRICAS_BIN, ~/fricas-ara383/usr/bin/fricas
+# (extracao local dos .debs do Ubuntu 24.04, sem instalar nada no
+# sistema) ou no PATH. O nucleo (src/ara383.input) grava a saida
+# num arquivo temporario, porque o FriCAS interativo imprime
+# banner, prompts e tipos; este lancador so entrega a saida real
+# e o codigo de saida gravado pelo nucleo.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ -z "${PATH:-}" ]; then
+  PATH="/usr/local/bin:/usr/bin:/bin"
+  export PATH
+fi
+if [ -z "${HOME:-}" ]; then
+  HOME=$(CDPATH= cd -- "$DIR/../.." && pwd)
+  export HOME
+fi
+
+if [ "$1" = "serve" ]; then
+  shift
+  PORTA=3830
+  if [ "$1" = "--port" ] && [ -n "$2" ]; then PORTA="$2";
+  elif [ -n "$1" ]; then echo "Uso: ./bin/ara383 serve [--port 3830]" >&2; exit 1; fi
+  exec python3 "$DIR/src/web.py" "$PORTA"
+fi
+
+FRICAS=""
+for BASE in "$HOME" "$DIR/../.." "$DIR/.."; do
+  if [ -z "$FRICAS" ] && [ -x "$BASE/fricas-ara383/usr/bin/fricas" ]; then
+    FRICAS="$BASE/fricas-ara383/usr/bin/fricas"
+    FRICAS_PREFIX="$BASE/fricas-ara383/usr"
+    export FRICAS_PREFIX
+  fi
+done
+if [ -n "${FRICAS_BIN:-}" ] && [ -x "$FRICAS_BIN" ]; then
+  FRICAS="$FRICAS_BIN"
+  unset FRICAS_PREFIX
+fi
+if [ -z "$FRICAS" ] && command -v fricas >/dev/null 2>&1; then
+  FRICAS=$(command -v fricas)
+fi
+if [ -z "$FRICAS" ]; then
+  echo "Erro: fricas nao encontrado (procurei \$FRICAS_BIN, ~/fricas-ara383 e PATH)." >&2
+  echo "Instale com: sudo apt-get install -y fricas" >&2
+  exit 1
+fi
+
+# valida argumentos antes de montar o driver
+ARGS=""
+for a in "$@"; do
+  case "$a" in
+    *[!A-Za-z0-9._/-]*)
+      echo "Erro: argumento invalido: $a" >&2; exit 1 ;;
+  esac
+  if [ -z "$ARGS" ]; then ARGS="\"$a\""; else ARGS="$ARGS, \"$a\""; fi
+done
+
+TMP383=$(mktemp -d "${TMPDIR:-/tmp}/ara383.XXXXXX" 2>/dev/null) || {
+  TMP383="$DIR/.tmp383.$$"
+  mkdir -p "$TMP383" || exit 1
+}
+trap 'rm -rf "$TMP383"' EXIT INT TERM
+{
+  printf ')set functions compile off\n'
+  printf ')set messages type off\n'
+  printf ')set messages prompt none\n'
+  printf ')set output algebra off\n'
+  printf ')read %s/src/ara383.input\n' "$DIR"
+  printf 'codigo383 := main383([%s])\n' "$ARGS"
+  printf 'f383 : TextFile := open("%s/saida.txt", "output")\n' "$TMP383"
+  printf 'for linha383 in linhas383 repeat writeLine!(f383, linha383)\n'
+  printf 'close!(f383)\n'
+  printf 'g383 : TextFile := open("%s/status.txt", "output")\n' "$TMP383"
+  printf 'writeLine!(g383, codigo383::String)\n'
+  printf 'close!(g383)\n' 
+  printf ')quit\n'
+} > "$TMP383/driver.input"
+
+# stdout do FriCAS (eco do fonte, compilacoes) e descartado;
+# a saida do ARA vai para o arquivo. Erros vao para stderr.
+"$FRICAS" -nosman < "$TMP383/driver.input" > "$TMP383/fricas.log" 2>&1
+
+if [ -f "$TMP383/saida.txt" ] && [ -f "$TMP383/status.txt" ]; then
+  cat "$TMP383/saida.txt"
+  CODIGO=$(tr -d ' \n' < "$TMP383/status.txt")
+  case "$CODIGO" in ''|*[!0-9]*) CODIGO=1 ;; esac
+  exit "$CODIGO"
+fi
+echo "Erro: o nucleo FriCAS nao devolveu saida. Ultimas linhas:" >&2
+tail -20 "$TMP383/fricas.log" >&2
+exit 1
