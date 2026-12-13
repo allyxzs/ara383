@@ -1,0 +1,4 @@
+# FriCAS nao consta no GitHub Linguist (verificado na construcao do
+# ARA 383); sem linguist-language para nao rotular errado. O nucleo
+# .input fica fora da barra de linguagens, como Singular/Maxima.
+*.input text
