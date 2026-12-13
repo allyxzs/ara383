@@ -1,0 +1,642 @@
+-- ARA 383 -- Formas modulares em FriCAS.
+-- A simetria, em vitral.
+--
+-- Nucleo matematico inteiro em FriCAS (linguagem do sistema de
+-- algebra computacional FriCAS, herdeiro do Axiom): series de
+-- Eisenstein E4 e E6 via somas de divisores, Delta de Ramanujan
+-- por (E4^3 - E6^2)/1728 e pelo produto q*prod(1-q^n)^24, tau de
+-- Ramanujan, invariante j, dimensoes de M_k e S_k, avaliacao
+-- numerica em i, rho = exp(2*pi*i/3) e 2i. Tudo com aritmetica
+-- inteira exata nas q-expansões; Float/Complex Float so na
+-- avaliacao numerica e no grafico.
+--
+-- Convencao: uma serie e uma List Integer cujo elemento i+1 e o
+-- coeficiente de q^i. A saida de cada comando e acumulada em
+-- "linhas383" e gravada por main383 no arquivo indicado pelo
+-- lancador (bin/ara383), porque o FriCAS interativo imprime
+-- banner, prompts e tipos que nao fazem parte da saida do ARA.
+
+linhas383 : List String := []
+cont383 : List Integer := [0, 0]
+falhas383 : List String := []
+
+diz : String -> String
+diz(s) ==
+    atual : List String := linhas383
+    linhas383 := append(atual, [s])
+    s
+
+verifica : (String, Boolean) -> Boolean
+verifica(nome, cond) ==
+    c : List Integer := cont383
+    c.1 := c.1 + 1
+    if not cond then
+        c.2 := c.2 + 1
+        f : List String := falhas383
+        falhas383 := append(f, [nome])
+    cond
+
+-- ---------- formatacao ----------
+
+repete : (String, Integer) -> String
+repete(s, n) ==
+    r : String := ""
+    for i in 1..n repeat r := concat(r, s)
+    r
+
+preenche : (String, Integer) -> String
+preenche(s, largura) == concat(repete(" ", largura - #s), s)
+
+-- inteiro com separador de milhar pt-BR: 196884 -> "196.884"
+agrupa : Integer -> String
+agrupa(n) ==
+    if n < 0 then return concat("-", agrupa(-n))
+    s : String := n::String
+    if #s <= 3 then return s
+    partes : List String := []
+    resto : String := s
+    while #resto > 3 repeat
+        bloco : String := concat([".", resto.(#resto - 2)::String, resto.(#resto - 1)::String, resto.(#resto)::String])
+        partes := append([bloco], partes)
+        resto := concat([resto.i::String for i in 1..(#resto - 3)])
+    concat(append([resto], partes))
+
+-- Float com casas fixas, arredondamento metade para cima
+fmt : (Float, Integer) -> String
+fmt(x, casas) ==
+    sinal : String := ""
+    v : Float := x
+    if v < 0 then
+        sinal := "-"
+        v := -v
+    escala : Integer := 1
+    for i in 1..casas repeat escala := escala * 10
+    total : Integer := floor(v * escala::Float + 0.5::Float)::Integer
+    inteiro : Integer := total quo escala
+    frac : Integer := total rem escala
+    fs : String := frac::String
+    while #fs < casas repeat fs := concat("0", fs)
+    if casas = 0 then concat(sinal, inteiro::String)
+    else concat([sinal, inteiro::String, ".", fs])
+
+fmt2 : Float -> String
+fmt2(x) == fmt(x, 2)
+
+fmt6 : Float -> String
+fmt6(x) == fmt(x, 6)
+
+-- lista de inteiros como "1, -24, 252"
+juntaInts : List Integer -> String
+juntaInts(l) == concat([concat(if i > 1 then ", " else "",
+    l.i::String) for i in 1..#l])
+
+fmtRat : Fraction Integer -> String
+fmtRat(r) == concat([numer(r)::String, "/", denom(r)::String])
+
+-- JSON: modelos escritos com aspas simples, trocadas aqui
+trocaAspas : String -> String
+trocaAspas(s) ==
+    r : String := ""
+    for i in 1..#s repeat
+        if ord(s.i) = 39 then r := concat(r, char(34)::String)
+        else r := concat(r, s.i::String)
+    r
+
+-- ---------- nucleo: somas de divisores e Eisenstein ----------
+
+sigma : (Integer, Integer) -> Integer
+sigma(k, n) == reduce(+, [d^k for d in 1..n | n rem d = 0], 0)
+
+-- E4 = 1 + 240 * soma sigma_3(n) q^n   (240 = -8/B4, B4 = -1/30)
+serieE4 : Integer -> List Integer
+serieE4(N) == append([1], [240 * sigma(3, n) for n in 1..N])
+
+-- E6 = 1 - 504 * soma sigma_5(n) q^n   (-504 = -12/B6, B6 = 1/42)
+serieE6 : Integer -> List Integer
+serieE6(N) == append([1], [-504 * sigma(5, n) for n in 1..N])
+
+mulSerie : (List Integer, List Integer, Integer) -> List Integer
+mulSerie(a, b, N) ==
+    c : List Integer := [0 for i in 0..N]
+    for i in 0..N repeat
+        for j in 0..(N - i) repeat
+            c.(i + j + 1) := c.(i + j + 1) + a.(i + 1) * b.(j + 1)
+    c
+
+-- Delta = (E4^3 - E6^2)/1728; coeficiente de q^0 é 0, o de q^n
+-- (n >= 1) e tau(n), a funcao tau de Ramanujan.
+serieDelta : Integer -> List Integer
+serieDelta(N) ==
+    e4 : List Integer := serieE4(N)
+    e6 : List Integer := serieE6(N)
+    e43 : List Integer := mulSerie(mulSerie(e4, e4, N), e4, N)
+    e62 : List Integer := mulSerie(e6, e6, N)
+    [(e43.i - e62.i) quo 1728 for i in 1..(N + 1)]
+
+-- Delta pelo produto: q * prod_{m>=1} (1 - q^m)^24.
+-- Devolve os coeficientes de q^1..q^N (tau(1)..tau(N)).
+produtoDelta : Integer -> List Integer
+produtoDelta(N) ==
+    p : List Integer := append([1], [0 for i in 1..N])
+    for m in 1..N repeat
+        for vez in 1..24 repeat
+            i : Integer := N
+            while i >= m repeat
+                p.(i + 1) := p.(i + 1) - p.(i - m + 1)
+                i := i - 1
+    [p.n for n in 1..N]
+
+tau : Integer -> Integer
+tau(n) == serieDelta(n).(n + 1)
+
+-- j = 1728 E4^3/(E4^3 - E6^2) = q^-1 + 744 + 196884 q + ...
+-- Devolve [coef q^-1, coef q^0, coef q^1, ..., coef q^(N-1)].
+serieJ : Integer -> List Integer
+serieJ(N) ==
+    e4 : List Integer := serieE4(N)
+    e43 : List Integer := mulSerie(mulSerie(e4, e4, N), e4, N)
+    d : List Integer := serieDelta(N)
+    t : List Integer := [d.(n + 1) for n in 1..N]
+    qq : List Integer := [0 for i in 1..N]
+    for n in 0..(N - 1) repeat
+        v : Integer := e43.(n + 1)
+        for k in 1..n repeat v := v - t.(k + 1) * qq.(n - k + 1)
+        qq.(n + 1) := v
+    qq
+
+-- dimensoes: dim M_k (k par) e dim S_k
+dimM : Integer -> Integer
+dimM(k) ==
+    if (k < 0) or odd?(k) then 0
+    else if k rem 12 = 2 then k quo 12
+    else k quo 12 + 1
+
+dimS : Integer -> Integer
+dimS(k) == if k >= 4 then dimM(k) - 1 else 0
+
+-- avaliacao numerica: soma coef_n q^n com q = exp(2 pi i tau)
+avalia : (List Integer, Complex Float) -> Complex Float
+avalia(coef, ponto) ==
+    q : Complex Float := exp(2 * %pi * %i * ponto)
+    soma : Complex Float := 0
+    pot : Complex Float := 1
+    for n in 1..#coef repeat
+        soma := soma + (coef.n)::Float * pot
+        pot := pot * q
+    soma
+
+valorE4 : Complex Float -> Complex Float
+valorE4(ponto) == avalia(serieE4(60), ponto)
+
+valorE6 : Complex Float -> Complex Float
+valorE6(ponto) == avalia(serieE6(60), ponto)
+
+valorDelta : Complex Float -> Complex Float
+valorDelta(ponto) ==
+    e4 : Complex Float := valorE4(ponto)
+    e6 : Complex Float := valorE6(ponto)
+    (e4^3 - e6^2) / 1728
+
+valorJ : Complex Float -> Complex Float
+valorJ(ponto) ==
+    e4 : Complex Float := valorE4(ponto)
+    e6 : Complex Float := valorE6(ponto)
+    1728 * e4^3 / (e4^3 - e6^2)
+
+rho383 : Complex Float := exp(2 * %pi * %i / 3)
+
+ehPrimo : Integer -> Boolean
+ehPrimo(n) ==
+    if n < 2 then return false
+    for d in 2..(n - 1) repeat
+        if n rem d = 0 then return false
+    true
+
+-- cota de Deligne: |tau(p)| <= 2 p^(11/2)
+cotaDeligne : Integer -> Float
+cotaDeligne(p) == 2 * sqrt((p^11)::Float)
+
+parseInt : String -> Integer
+parseInt(s) ==
+    sinal : Integer := 1
+    inicio : Integer := 1
+    if (#s > 0) and (s.1 = char(45)) then
+        sinal := -1
+        inicio := 2
+    v : Integer := 0
+    for i in inicio..#s repeat
+        v := v * 10 + (ord(s.i) - ord(char(48)))
+    sinal * v
+
+inteiroValido : String -> Boolean
+inteiroValido(s) ==
+    if #s = 0 then false
+    else
+        inicio : Integer := if s.1 = char(45) then 2 else 1
+        if inicio > #s then return false
+        for i in inicio..#s repeat
+            if not digit?(s.i) then return false
+        true
+
+-- ---------- comandos ----------
+
+cmdAjuda : () -> Integer
+cmdAjuda() ==
+    diz("ARA 383 -- Formas modulares em FriCAS")
+    diz("A simetria, em vitral.")
+    diz("")
+    diz("Uso: ./bin/ara383 <comando> [n]")
+    diz("  --version      versão")
+    diz("  demo           demonstração determinística")
+    diz("  eisenstein [n] q-expansões de E4 e E6 ate q^n (padrão 8)")
+    diz("  delta [n]      Delta e tau(1..n) (padrão 12)")
+    diz("  tau [n]        tau(n), multiplicatividade e cota de Deligne")
+    diz("  jota           invariante j: serie e valores em i, rho, 2i")
+    diz("  dimensoes      dim M_k e dim S_k para k par ate 24")
+    diz("  grafico        SVG (barras de tau e curva j(i y))")
+    diz("  pagina         pagina HTML do vitral")
+    diz("  api <rota> [n] JSON: resumo eisenstein delta tau jota dimensoes")
+    diz("  testes         verificações internas")
+    diz("  serve [--port 3830]  web em 127.0.0.1:3830")
+    diz("  ajuda          esta ajuda")
+    0
+
+cmdEisenstein : Integer -> Integer
+cmdEisenstein(n) ==
+    e4 : List Integer := serieE4(n)
+    e6 : List Integer := serieE6(n)
+    diz("Séries de Eisenstein (q = exp(2 pi i tau))")
+    diz(concat("E4 = 1 + 240 soma sigma_3(m) q^m,  240 = -8/B4, B4 = ", fmtRat(bernoulli(4))))
+    diz(concat("E6 = 1 - 504 soma sigma_5(m) q^m, -504 = -12/B6, B6 = ", fmtRat(bernoulli(6))))
+    diz("")
+    diz("  m   sigma_3(m)      coef E4   sigma_5(m)      coef E6")
+    for m in 1..n repeat
+        diz(concat([preenche(m::String, 3), preenche(agrupa(sigma(3, m)), 13), preenche(agrupa(e4.(m + 1)), 13), preenche(agrupa(sigma(5, m)), 13), preenche(agrupa(e6.(m + 1)), 13)]))
+    diz("")
+    diz(concat(["E4 = ", juntaInts(e4), " + ..."]))
+    diz(concat(["E6 = ", juntaInts(e6), " + ..."]))
+    0
+
+cmdDelta : Integer -> Integer
+cmdDelta(n) ==
+    d : List Integer := serieDelta(n)
+    p : List Integer := produtoDelta(n)
+    diz("Delta de Ramanujan, peso 12, forma cuspidal")
+    diz("Delta = (E4^3 - E6^2)/1728 = q prod (1 - q^m)^24")
+    diz("Delta = soma tau(m) q^m")
+    diz("")
+    diz("  m        tau(m)   pelo produto   confere")
+    for m in 1..n repeat
+        diz(concat([preenche(m::String, 3), preenche(agrupa(d.(m + 1)), 14), preenche(agrupa(p.m), 15), if d.(m + 1) = p.m then "   sim" else "   NAO"]))
+    diz("")
+    diz(concat(["tau(1..", n::String, ") = ", juntaInts([d.(m + 1) for m in 1..n])]))
+    0
+
+cmdTau : Integer -> Integer
+cmdTau(n) ==
+    t : Integer := tau(n)
+    diz(concat(["tau(", n::String, ") = ", agrupa(t)]))
+    if ehPrimo(n) then
+        diz(concat(["cota de Deligne: |tau(p)| <= 2 p^(11/2) = ", fmt(cotaDeligne(n), 2), "  (razão ", fmt(abs(t)::Float / cotaDeligne(n), 6), ")"]))
+        diz(concat(["Hecke: tau(p^2) = tau(p)^2 - p^11 = ", agrupa(tau(n * n)), " = ", agrupa(t * t - n^11)]))
+    else
+        diz("multiplicatividade (m, n coprimos): tau(m n) = tau(m) tau(n)")
+        diz(concat(["tau(6) = tau(2) tau(3) = ", agrupa(tau(6)), " = ", agrupa(tau(2) * tau(3))]))
+        diz(concat(["tau(10) = tau(2) tau(5) = ", agrupa(tau(10)), " = ", agrupa(tau(2) * tau(5))]))
+        diz(concat(["tau(15) = tau(3) tau(5) = ", agrupa(tau(15)), " = ", agrupa(tau(3) * tau(5))]))
+    diz(concat(["congruência de Ramanujan: tau(", n::String, ") = sigma_11(", n::String, ") (mod 691): ", (((t rem 691) + 691) rem 691)::String, " = ", (sigma(11, n) rem 691)::String]))
+    0
+
+cmdJota : () -> Integer
+cmdJota() ==
+    j : List Integer := serieJ(7)
+    diz("Invariante j = 1728 E4^3/(E4^3 - E6^2)")
+    diz(concat(["j = q^-1 + ", agrupa(j.2), " + ", agrupa(j.3), " q + ", agrupa(j.4), " q^2 + ", agrupa(j.5), " q^3 + ..."]))
+    diz(concat(["coeficientes q^-1..q^5: ", juntaInts(j)]))
+    diz("")
+    diz(concat(["j(i)   = ", fmt(real(valorJ(%i)), 6), "   (E6(i) = ", fmt(real(valorE6(%i)), 6), ")"]))
+    diz(concat(["j(rho) = ", fmt(real(valorJ(rho383)), 6), "   (E4(rho) = ", fmt(real(valorE4(rho383)), 6), ", rho = exp(2 pi i/3))"]))
+    diz(concat(["j(2i)  = ", fmt(real(valorJ(2 * %i)), 6), "   (= 66^3 = ", agrupa(66^3), ")"]))
+    diz(concat(["Delta(i) = ", fmt(real(valorDelta(%i)), 6)]))
+    diz("j classifica curvas elípticas sobre C: mesmo j, mesma curva.")
+    0
+
+cmdDimensoes : () -> Integer
+cmdDimensoes() ==
+    diz("Dimensões dos espaços de formas modulares (nivel 1)")
+    diz("  k   dim M_k   dim S_k   base")
+    bases : List String := ["1", "-", "E4", "E6", "E4^2", "E4 E6", "E4^3, Delta", "E4^2 E6", "E4^4, E4 Delta", "E4^3 E6", "E4^5, E4^2 Delta", "E4^4 E6, E6 Delta", "E4^6, E4^3 Delta, Delta^2"]
+    for idx in 1..13 repeat
+        k : Integer := 2 * (idx - 1)
+        diz(concat([preenche(k::String, 3), preenche(dimM(k)::String, 10), preenche(dimS(k)::String, 10), "   ", bases.idx]))
+    diz("dim M_k = floor(k/12) + 1, salvo k = 2 (mod 12): floor(k/12).")
+    diz("Peso 12 é o primeiro com forma cuspidal: Delta.")
+    0
+
+cmdDemo : () -> Integer
+cmdDemo() ==
+    e4 : List Integer := serieE4(6)
+    e6 : List Integer := serieE6(6)
+    d : List Integer := serieDelta(10)
+    j : List Integer := serieJ(5)
+    diz("ARA 383 -- Formas modulares em FriCAS")
+    diz("A simetria, em vitral.")
+    diz("")
+    diz("PAINEL 1 -- Eisenstein: divisores viram coeficientes")
+    diz(concat(["E4 = ", juntaInts(e4), " + ..."]))
+    diz(concat(["E6 = ", juntaInts(e6), " + ..."]))
+    diz(concat(["240 = -8/B4 e -504 = -12/B6, com B4 = ", fmtRat(bernoulli(4)), " e B6 = ", fmtRat(bernoulli(6))]))
+    diz("")
+    diz("PAINEL 2 -- Delta e tau de Ramanujan")
+    diz("Delta = (E4^3 - E6^2)/1728 = q prod (1 - q^m)^24")
+    diz(concat(["tau(1..10) = ", juntaInts([d.(m + 1) for m in 1..10])]))
+    diz(concat(["tau(6) = tau(2) tau(3) = ", agrupa(tau(6)), "; tau(4) = tau(2)^2 - 2^11 = ", agrupa(tau(4))]))
+    diz(concat(["|tau(7)| = ", agrupa(abs(tau(7))), " <= 2*7^(11/2) = ", fmt(cotaDeligne(7), 2), " (Deligne)"]))
+    diz(concat(["tau(2) = sigma_11(2) (mod 691): ", (((tau(2) rem 691) + 691) rem 691)::String, " = ", (sigma(11, 2) rem 691)::String, "; 691 é o numerador de B12"]))
+    diz("")
+    diz("PAINEL 3 -- O invariante j")
+    diz(concat(["j = q^-1 + ", agrupa(j.2), " + ", agrupa(j.3), " q + ", agrupa(j.4), " q^2 + ..."]))
+    diz(concat(["j(i) = ", fmt(real(valorJ(%i)), 6), ", j(rho) = ", fmt(real(valorJ(rho383)), 6), ", j(2i) = ", fmt(real(valorJ(2 * %i)), 6)]))
+    diz("")
+    diz("PAINEL 4 -- Dimensões")
+    diz(concat(["dim M_12 = ", dimM(12)::String, ", dim S_12 = ", dimS(12)::String, " (Delta); dim M_24 = ", dimM(24)::String, ", dim S_24 = ", dimS(24)::String]))
+    diz("Cada painel é um vidro; o chumbo é a simetria SL(2, Z).")
+    0
+
+-- ---------- grafico SVG e rosacea ----------
+
+cores383 : List String := ["#a4263c", "#1f4e79", "#c99700",
+    "#1e7a5a", "#5b2a86", "#b85c1e"]
+
+-- rosacea de vitral: petalas chapadas com chumbo escuro
+rosacea : (Float, Float, Float) -> List String
+rosacea(cx, cy, r) ==
+    cores : List String := cores383
+    saida : List String := []
+    for k in 0..11 repeat
+        a : Float := 2 * %pi * k::Float / 12
+        cor : String := cores.((k rem 6) + 1)
+        x1 : Float := cx + 0.22 * r * cos(a - 0.20::Float)
+        y1 : Float := cy + 0.22 * r * sin(a - 0.20::Float)
+        x2 : Float := cx + 0.66 * r * cos(a - 0.17::Float)
+        y2 : Float := cy + 0.66 * r * sin(a - 0.17::Float)
+        x3 : Float := cx + r * cos(a)
+        y3 : Float := cy + r * sin(a)
+        x4 : Float := cx + 0.66 * r * cos(a + 0.17::Float)
+        y4 : Float := cy + 0.66 * r * sin(a + 0.17::Float)
+        x5 : Float := cx + 0.22 * r * cos(a + 0.20::Float)
+        y5 : Float := cy + 0.22 * r * sin(a + 0.20::Float)
+        saida := append(saida, [concat([ "<polygon points='", fmt2(x1), ",", fmt2(y1), " ", fmt2(x2), ",", fmt2(y2), " ", fmt2(x3), ",", fmt2(y3), " ", fmt2(x4), ",", fmt2(y4), " ", fmt2(x5), ",", fmt2(y5), "' fill='", cor, "' stroke='#101016' stroke-width='3'/>"])])
+    saida := append(saida, [concat([ "<circle cx='", fmt2(cx), "' cy='", fmt2(cy), "' r='", fmt2(0.30 * r), "' fill='#c99700' stroke='#101016'", " stroke-width='4'/>"])])
+    saida := append(saida, [concat([ "<circle cx='", fmt2(cx), "' cy='", fmt2(cy), "' r='", fmt2(0.14 * r), "' fill='#a4263c' stroke='#101016'", " stroke-width='3'/>"])])
+    saida := append(saida, [concat([ "<circle cx='", fmt2(cx), "' cy='", fmt2(cy), "' r='", fmt2(1.04 * r), "' fill='none' stroke='#101016'", " stroke-width='5'/>"])])
+    saida
+
+cmdGrafico : () -> Integer
+cmdGrafico() ==
+    diz("<svg xmlns='http://www.w3.org/2000/svg' width='820' height='460' viewBox='0 0 820 460'>")
+    diz("<rect x='0' y='0' width='820' height='460' fill='#17171f'/>")
+    diz("<text x='36' y='44' font-family='Georgia,serif' font-size='26' fill='#f2ead8'>ARA 383 -- Formas modulares</text>")
+    diz("<text x='36' y='70' font-family='Georgia,serif' font-size='15' fill='#c99700'>A simetria, em vitral: tau de Ramanujan e o invariante j</text>")
+    for linha in rosacea(748::Float, 62::Float, 44::Float) repeat diz(linha)
+    -- painel esquerdo: barras de tau(1..12), escala log10|tau|
+    diz("<rect x='30' y='92' width='368' height='330' fill='#1e1e28' stroke='#101016' stroke-width='4'/>")
+    diz("<text x='48' y='120' font-family='Georgia,serif' font-size='16' fill='#f2ead8'>tau(n), n = 1..12 (altura log10|tau|)</text>")
+    diz("<line x1='44' y1='262' x2='384' y2='262' stroke='#f2ead8' stroke-width='2'/>")
+    d : List Integer := serieDelta(12)
+    for n in 1..12 repeat
+        t : Integer := d.(n + 1)
+        altura : Float := log(abs(t)::Float) / log(10::Float) * 26
+        x : Float := 48 + (n - 1)::Float * 28
+        y : Float := if t > 0 then 262::Float - altura else 262::Float
+        cor : String := if t > 0 then "#1e7a5a" else "#a4263c"
+        diz(concat(["<rect x='", fmt2(x), "' y='", fmt2(y), "' width='20' height='", fmt2(altura), "' fill='", cor, "' stroke='#101016' stroke-width='2'/>"]))
+        diz(concat(["<text x='", fmt2(x + 3), "' y='402'", " font-family='monospace' font-size='11'", " fill='#f2ead8'>", n::String, "</text>"]))
+    diz("<text x='48' y='418' font-family='Georgia,serif' font-size='12' fill='#c99700'>verde positivo, rubi negativo; tau(12) = -370.944</text>")
+    -- painel direito: j(i y), y de 0.85 a 2.0, escala log10
+    diz("<rect x='422' y='92' width='368' height='330' fill='#1e1e28' stroke='#101016' stroke-width='4'/>")
+    diz("<text x='440' y='120' font-family='Georgia,serif' font-size='16' fill='#f2ead8'>j(i y) em log10, y = 0,85..2,00</text>")
+    pontos : String := ""
+    for passo in 0..23 repeat
+        yv : Float := 0.85::Float + passo::Float * 0.05::Float
+        jv : Float := real(valorJ(yv * %i))
+        px : Float := 452 + (yv - 0.85::Float) / 1.15::Float * 308
+        lg : Float := log(jv) / log(10::Float)
+        py : Float := 392 - (lg - 2.8::Float) / 2.8::Float * 238
+        pontos := concat([pontos, fmt2(px), ",", fmt2(py), " "])
+    diz(concat(["<polyline points='", pontos, "' fill='none' stroke='#c99700' stroke-width='3'/>"]))
+    for par in [[1, 1728], [2, 287496]] repeat
+        yv2 : Float := par.1::Float
+        px2 : Float := 452 + (yv2 - 0.85::Float) / 1.15::Float * 308
+        lg2 : Float := log(par.2::Float) / log(10::Float)
+        py2 : Float := 392 - (lg2 - 2.8::Float) / 2.8::Float * 238
+        diz(concat(["<circle cx='", fmt2(px2), "' cy='", fmt2(py2), "' r='6' fill='#a4263c' stroke='#101016'", " stroke-width='2'/>"]))
+        diz(concat(["<text x='", fmt2(px2 - 34), "' y='", fmt2(py2 - 14), "' font-family='monospace'", " font-size='12' fill='#f2ead8'>j(", par.1::String, "i)=", agrupa(par.2), "</text>"]))
+    diz("<text x='440' y='418' font-family='Georgia,serif' font-size='12' fill='#c99700'>j(i) = 1728 e j(2i) = 287.496 = 66^3</text>")
+    diz("</svg>")
+    0
+
+-- ---------- pagina HTML ----------
+
+cmdPagina : () -> Integer
+cmdPagina() ==
+    e4 : List Integer := serieE4(6)
+    e6 : List Integer := serieE6(6)
+    d : List Integer := serieDelta(12)
+    j : List Integer := serieJ(5)
+    diz("<!DOCTYPE html>")
+    diz("<html lang='pt-BR'><head><meta charset='utf-8'>")
+    diz("<title>ARA 383 -- Formas modulares em FriCAS</title>")
+    diz("<style>")
+    diz("body{background:#17171f;color:#f2ead8;font-family:Georgia,serif;margin:0;padding:28px}")
+    diz("main{max-width:880px;margin:0 auto}")
+    diz("h1{font-size:34px;margin:6px 0}")
+    diz(".slogan{color:#c99700;font-size:19px;font-style:italic}")
+    diz(".painel{border:4px solid #101016;padding:16px 20px;margin:16px 0}")
+    diz(".rubi{background:#3d1420}.safira{background:#16283d}")
+    diz(".ambar{background:#3a2f10}.esmeralda{background:#12352a}")
+    diz("table{border-collapse:collapse;font-family:monospace}")
+    diz("td,th{border:2px solid #101016;padding:5px 12px;text-align:right}")
+    diz("code{font-family:monospace;color:#ffd97a}")
+    diz("a{color:#8fc1e9}")
+    diz("</style></head><body><main>")
+    diz("<svg width='180' height='180' viewBox='0 0 180 180'>")
+    for linha in rosacea(90::Float, 90::Float, 80::Float) repeat diz(linha)
+    diz("</svg>")
+    diz("<h1>ARA 383 -- Formas modulares</h1>")
+    diz("<p class='slogan'>A simetria, em vitral.</p>")
+    diz("<p>Séries de Eisenstein, Delta de Ramanujan e o invariante j, calculados em <b>FriCAS</b> com aritmética inteira exata nas q-expansões.</p>")
+    diz("<section class='painel safira'><h2>Eisenstein</h2>")
+    diz(concat(["<p><code>E4 = ", juntaInts(e4), " + ...</code></p>"]))
+    diz(concat(["<p><code>E6 = ", juntaInts(e6), " + ...</code></p>"]))
+    diz("<p>240 = -8/B4 e -504 = -12/B6: numeros de Bernoulli no chumbo do vitral.</p></section>")
+    diz("<section class='painel rubi'><h2>Delta e tau</h2>")
+    diz("<table><tr><th>n</th><th>tau(n)</th></tr>")
+    for n in 1..12 repeat
+        diz(concat(["<tr><td>", n::String, "</td><td>", agrupa(d.(n + 1)), "</td></tr>"]))
+    diz("</table>")
+    diz("<p>Delta = (E4^3 - E6^2)/1728 = q prod (1 - q^m)^24.</p></section>")
+    diz("<section class='painel ambar'><h2>Invariante j</h2>")
+    diz(concat(["<p><code>j = q^-1 + ", agrupa(j.2), " + ", agrupa(j.3), " q + ", agrupa(j.4), " q^2 + ...</code></p>"]))
+    diz(concat(["<p>j(i) = ", fmt(real(valorJ(%i)), 6), "; j(rho) = ", fmt(real(valorJ(rho383)), 6), "; j(2i) = ", fmt(real(valorJ(2 * %i)), 6), ".</p></section>"]))
+    diz("<section class='painel esmeralda'><h2>Dimensões e API</h2>")
+    diz(concat(["<p>dim M_12 = ", dimM(12)::String, ", dim S_12 = ", dimS(12)::String, "; dim M_24 = ", dimM(24)::String, ", dim S_24 = ", dimS(24)::String, ".</p>"]))
+    diz("<p>API: <a href='/api/resumo'>/api/resumo</a> <a href='/api/tau?n=7'>/api/tau?n=7</a> <a href='/api/jota'>/api/jota</a> <a href='/api/delta?n=12'>/api/delta?n=12</a></p></section>")
+    diz("</main></body></html>")
+    0
+
+-- ---------- API JSON ----------
+
+jsonInts : List Integer -> String
+jsonInts(l) == concat(["[",
+    concat([concat(if i > 1 then "," else "", l.i::String) for i in 1..#l]), "]"])
+
+cmdApi : (String, Integer) -> Integer
+cmdApi(rota, n) ==
+    if rota = "resumo" then
+        diz(trocaAspas(concat(["{'projeto':'ARA 383','linguagem':'FriCAS',", "'tema':'formas modulares','slogan':'A simetria, em vitral',", "'tau_1':1,'tau_2':-24,'tau_3':252,'j_i':1728,", "'j_2i':287496,'porta':3830}"]))) 
+    else if rota = "eisenstein" then
+        diz(trocaAspas(concat(["{'n':", n::String, ",'E4':", jsonInts(serieE4(n)), ",'E6':", jsonInts(serieE6(n)), "}"]))) 
+    else if rota = "delta" then
+        d : List Integer := serieDelta(n)
+        diz(trocaAspas(concat(["{'n':", n::String, ",'tau':", jsonInts([d.(m + 1) for m in 1..n]), "}"]))) 
+    else if rota = "tau" then
+        t : Integer := tau(n)
+        diz(trocaAspas(concat(["{'n':", n::String, ",'tau':", t::String, ",'primo':", if ehPrimo(n) then "true" else "false", ",'cota_deligne':", if ehPrimo(n) then fmt(cotaDeligne(n), 2) else "null", "}"]))) 
+    else if rota = "jota" then
+        diz(trocaAspas(concat(["{'coeficientes_q_menos1_ate_q5':", jsonInts(serieJ(7)), ",'j_i':1728,'j_rho':0,", "'j_2i':287496}"]))) 
+    else if rota = "dimensoes" then
+        diz(trocaAspas(concat(["{'k':", n::String, ",'dim_M':", dimM(n)::String, ",'dim_S':", dimS(n)::String, "}"]))) 
+    else
+        diz(trocaAspas("{'erro':'rota desconhecida'}"))
+        return 1
+    0
+
+-- ---------- testes internos ----------
+
+cmdTestes : () -> Integer
+cmdTestes() ==
+    e4 : List Integer := serieE4(12)
+    e6 : List Integer := serieE6(12)
+    d : List Integer := serieDelta(30)
+    p : List Integer := produtoDelta(30)
+    j : List Integer := serieJ(7)
+    verifica("sigma_3(1)=1", sigma(3, 1) = 1)
+    verifica("sigma_3(2)=9", sigma(3, 2) = 9)
+    verifica("sigma_3(6)=252", sigma(3, 6) = 252)
+    verifica("sigma_5(2)=33", sigma(5, 2) = 33)
+    verifica("sigma_5(6)=8052", sigma(5, 6) = 8052)
+    verifica("sigma_11(2)=2049", sigma(11, 2) = 2049)
+    verifica("E4 coef q=240", e4.2 = 240)
+    verifica("E4 coef q^2=2160", e4.3 = 2160)
+    verifica("E4 coef q^3=6720", e4.4 = 6720)
+    verifica("E4 coef q^6=60480", e4.7 = 60480)
+    verifica("E6 coef q=-504", e6.2 = -504)
+    verifica("E6 coef q^2=-16632", e6.3 = -16632)
+    verifica("E6 coef q^3=-122976", e6.4 = -122976)
+    verifica("E6 coef q^6=-4058208", e6.7 = -4058208)
+    verifica("Delta coef q^0=0", d.1 = 0)
+    verifica("tau(1)=1", d.2 = 1)
+    verifica("tau(2)=-24", d.3 = -24)
+    verifica("tau(3)=252", d.4 = 252)
+    verifica("tau(4)=-1472", d.5 = -1472)
+    verifica("tau(5)=4830", d.6 = 4830)
+    verifica("tau(6)=-6048", d.7 = -6048)
+    verifica("tau(7)=-16744", d.8 = -16744)
+    verifica("tau(10)=-115920", d.11 = -115920)
+    verifica("tau(12)=-370944", d.13 = -370944)
+    for n in 1..15 repeat
+        verifica(concat("produto=Delta n=", n::String), p.n = d.(n + 1))
+    verifica("j coef q^-1=1", j.1 = 1)
+    verifica("j coef q^0=744", j.2 = 744)
+    verifica("j coef q=196884", j.3 = 196884)
+    verifica("j coef q^2=21493760", j.4 = 21493760)
+    verifica("j coef q^3=864299970", j.5 = 864299970)
+    verifica("tau(6)=tau(2)tau(3)", tau(6) = tau(2) * tau(3))
+    verifica("tau(10)=tau(2)tau(5)", tau(10) = tau(2) * tau(5))
+    verifica("tau(15)=tau(3)tau(5)", tau(15) = tau(3) * tau(5))
+    verifica("tau(21)=tau(3)tau(7)", tau(21) = tau(3) * tau(7))
+    verifica("Hecke tau(4)", tau(4) = tau(2)^2 - 2^11)
+    verifica("Hecke tau(9)", tau(9) = tau(3)^2 - 3^11)
+    verifica("Hecke tau(25)", tau(25) = tau(5)^2 - 5^11)
+    for n in 1..10 repeat
+        verifica(concat("congruencia 691 n=", n::String), (tau(n) - sigma(11, n)) rem 691 = 0)
+    verifica("dimM(0)=1", dimM(0) = 1)
+    verifica("dimM(2)=0", dimM(2) = 0)
+    verifica("dimM(4)=1", dimM(4) = 1)
+    verifica("dimM(12)=2", dimM(12) = 2)
+    verifica("dimS(12)=1", dimS(12) = 1)
+    verifica("dimM(14)=1", dimM(14) = 1)
+    verifica("dimM(24)=3", dimM(24) = 3)
+    verifica("dimS(24)=2", dimS(24) = 2)
+    verifica("dimM impar=0", dimM(7) = 0)
+    verifica("B4=-1/30", bernoulli(4) = -1/30)
+    verifica("B6=1/42", bernoulli(6) = 1/42)
+    verifica("B12=-691/2730", bernoulli(12) = -691/2730)
+    verifica("j(i)=1728", abs(real(valorJ(%i)) - 1728) < 0.001::Float)
+    verifica("j(rho)=0", abs(real(valorJ(rho383))) < 0.001::Float)
+    verifica("j(2i)=287496", abs(real(valorJ(2 * %i)) - 287496) < 0.01::Float)
+    verifica("E6(i)=0", abs(real(valorE6(%i))) < 0.000001::Float)
+    verifica("E4(rho)=0", abs(real(valorE4(rho383))) < 0.000001::Float)
+    verifica("Delta(i)>0", real(valorDelta(%i)) > 0)
+    for pp in [2, 3, 5, 7, 11, 13] repeat
+        verifica(concat("Deligne p=", pp::String), abs(tau(pp))::Float <= cotaDeligne(pp))
+    verifica("agrupa 196884", agrupa(196884) = "196.884")
+    verifica("agrupa -1234567", agrupa(-1234567) = "-1.234.567")
+    verifica("agrupa 42", agrupa(42) = "42")
+    verifica("fmt pi", fmt(%pi, 6) = "3.141593")
+    verifica("fmt -0.5", fmt(-0.5::Float, 2) = "-0.50")
+    verifica("parseInt -42", parseInt("-42") = -42)
+    verifica("inteiroValido 123", inteiroValido("123"))
+    verifica("inteiroValido 12a falso", not inteiroValido("12a"))
+    verifica("ehPrimo 7", ehPrimo(7))
+    verifica("ehPrimo 9 falso", not ehPrimo(9))
+    c : List Integer := cont383
+    fs : List String := falhas383
+    for nome in fs repeat diz(concat("FALHOU: ", nome))
+    diz(concat(["Testes FriCAS: ", (c.1 - c.2)::String, "/", c.1::String, " passaram"]))
+    if c.2 = 0 then 0 else 1
+
+-- ---------- entrada ----------
+
+-- devolve o codigo de saida; quem grava linhas383 em arquivo e o
+-- driver do lancador, em nivel superior: open/writeLine! dentro de
+-- funcao compilada do FriCAS 1.3.10 quebra (Too few return values).
+main383 : List String -> Integer
+main383(args) ==
+    codigo : Integer := 0
+    cmd : String := if #args >= 1 then args.1 else "ajuda"
+    n : Integer := 0
+    if (#args >= 2) and inteiroValido(args.2) then n := parseInt(args.2)
+    if (cmd = "--version") or (cmd = "versão") then
+        diz("ARA 383 1.0.0")
+        codigo := 0
+    else if cmd = "demo" then codigo := cmdDemo()
+    else if (cmd = "ajuda") or (cmd = "--help") or (cmd = "-h") then
+        codigo := cmdAjuda()
+    else if cmd = "eisenstein" then
+        codigo := cmdEisenstein(if (n >= 1) and (n <= 30) then n else 8)
+    else if cmd = "delta" then
+        codigo := cmdDelta(if (n >= 1) and (n <= 30) then n else 12)
+    else if cmd = "tau" then
+        codigo := cmdTau(if (n >= 1) and (n <= 30) then n else 7)
+    else if cmd = "jota" then codigo := cmdJota()
+    else if cmd = "dimensoes" then codigo := cmdDimensoes()
+    else if cmd = "grafico" then codigo := cmdGrafico()
+    else if cmd = "pagina" then codigo := cmdPagina()
+    else if cmd = "testes" then codigo := cmdTestes()
+    else if cmd = "api" then
+        rota : String := if #args >= 2 then args.2 else "resumo"
+        m : Integer := 0
+        if (#args >= 3) and inteiroValido(args.3) then
+            m := parseInt(args.3)
+        padrao : Integer := 8
+        if rota = "delta" then padrao := 12
+        if rota = "tau" then padrao := 7
+        if rota = "dimensoes" then padrao := 12
+        codigo := cmdApi(rota, if (m >= 0) and (m <= 30) and (#args >= 3) then m else padrao)
+    else
+        diz(concat("Erro: comando desconhecido: ", cmd))
+        diz("Use ./bin/ara383 ajuda")
+        codigo := 1
+    codigo
